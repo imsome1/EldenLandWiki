@@ -1,0 +1,116 @@
+/* EldenLand Wiki — Fantasy Medieval Theme (offline + GitHub Pages) */
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&display=swap&subset=vietnamese');
+/* Base tokens */
+:root{
+  --bg:#0d0c0a;          /* deep black-brown */
+  --paper:#171411;       /* parchment-dark */
+  --ink:#f7f1e3;         /* warm ivory */
+  --muted:#c8b69b;       /* parchment muted */
+  --accent:#bfa76a;      /* golden accent */
+  --accent-2:#8b6f3d;    /* bronze */
+  --line:#2a241e;
+  --brand:#d4c28a;       /* brighter gold for buttons */
+  --danger:#e06c75;
+
+  --radius:16px;
+  --shadow:0 10px 30px rgba(0,0,0,.35);
+
+  --fs:18px;            /* base font size */
+  --maxw:1200px;
+}
+
+/* Reset */
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+
+body{
+  background: radial-gradient(1200px 800px at 30% -10%, #1c1712, transparent 60%) , var(--bg);
+  color: var(--ink);
+  font: 400 var(--fs)/1.6 'Cormorant Garamond', ui-serif, Georgia, serif;
+}
+
+
+/* Header */
+.header{
+  position: sticky; top:0; z-index:50;
+  background: linear-gradient(#1b1612, #14110e); border-bottom:1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.header .branding{
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+  padding:12px 16px; max-width:var(--maxw); margin:0 auto;
+}
+.logo{ color:var(--accent); text-decoration:none; font-weight:700; font-size:24px; letter-spacing:.5px}
+.crest{ display:inline-block; margin-right:8px; filter: drop-shadow(0 1px 0 #000) }
+.btn{
+  padding:8px 14px; border-radius:10px; border:1px solid var(--accent-2); background:var(--brand);
+  color:#1a140e; font-weight:700; text-decoration:none; cursor:pointer;
+}
+.btn.ghost{ background:transparent; color:var(--ink) }
+.btn:hover{ filter:brightness(1.1) }
+#sidebarToggle{ display:none }
+
+.search{
+  display:flex; gap:8px; padding:0 16px 12px; max-width:var(--maxw); margin:0 auto;
+}
+.search input{
+  flex:1; padding:10px 12px; border-radius:10px; border:1px solid var(--line);
+  background:#100e0c; color:var(--ink);
+}
+.topnav{ display:flex; gap:12px; padding:0 16px 12px; max-width:var(--maxw); margin:0 auto; flex-wrap:wrap}
+.topnav a{ color:var(--muted); text-decoration:none; padding:6px 10px; border-radius:8px }
+.topnav a:hover{ background:#0f0d0b; color:var(--ink) }
+
+/* Layout */
+.container{
+  max-width:var(--maxw); margin:24px auto; padding:0 16px;
+  display:grid; grid-template-columns: 280px 1fr; gap:20px;
+}
+.sidebar{ position:sticky; top:82px; align-self:start }
+.sidebar-inner{
+  background: linear-gradient(180deg, #14110e, #0f0d0b); border:1px solid var(--line); border-radius:var(--radius);
+  padding:14px; box-shadow: var(--shadow);
+}
+.side-title{ color:var(--accent); margin:6px 0 6px; font-size:18px }
+.side-list{ list-style:none; margin:0; padding:0 }
+.side-list li{ margin:8px 0 }
+.side-list a{ color:var(--muted); text-decoration:none }
+.side-list a:hover{ color:var(--ink) }
+
+.content{ min-height:60vh }
+.card{
+  background: linear-gradient(180deg, #16120f, #0f0d0b);
+  border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow);
+  padding:18px; margin-bottom:20px;
+}
+.title{ font-size:32px; margin:4px 0 12px; color:var(--accent) }
+.lead{ color:var(--muted); font-size:18px }
+
+.grid{ display:grid; grid-template-columns: repeat(3, 1fr); gap:16px; margin-top:12px }
+.portal{
+  display:block; background:#120f0c; border:1px solid var(--line); border-radius:12px; text-decoration:none; padding:14px;
+  color:var(--ink);
+}
+.portal h2{ margin:0 0 6px; color:var(--brand); font-size:20px }
+.portal p{ margin:0; color:var(--muted) }
+.portal:hover{ border-color:var(--accent-2); transform: translateY(-2px); transition: .15s ease }
+
+.news{ padding-left:18px }
+
+/* Footer */
+.footer{ margin-top:24px; border-top:1px solid var(--line); background:#100e0c }
+.footer .inner{ max-width:var(--maxw); margin:0 auto; padding:16px; color:var(--muted) }
+.footer a{ color:var(--muted); text-decoration:none }
+.footer a:hover{ color:var(--ink) }
+
+/* Responsive */
+@media (max-width: 900px){
+  .container{ grid-template-columns: 1fr }
+  #sidebarToggle{ display:inline-block }
+  .sidebar{ position:static; display:none }
+  .grid{ grid-template-columns: 1fr 1fr }
+}
+@media (max-width: 560px){
+  .grid{ grid-template-columns: 1fr }
+  .title{ font-size:26px }
+}

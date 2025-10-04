@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quản lý bài viết — EldenLand Wiki</title>
+  <link rel="stylesheet" href="../assets/css/styles.css" />
+  <script defer src="../assets/js/app.js"></script>
+  <style>
+    .admin-wrap{display:grid;grid-template-columns: 1fr 420px; gap:16px}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+    .toolbar .btn{padding:8px 12px}
+    .list{max-height:60vh;overflow:auto}
+    .table{width:100%;border-collapse:collapse}
+    .table th,.table td{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+    .table tr:hover{background:#13100d}
+    .pill{display:inline-block;padding:2px 8px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:12px}
+    .row{display:grid;grid-template-columns: 1fr; gap:10px;margin-bottom:8px}
+    .row.h2{grid-template-columns: 1fr 1fr}
+    .row.h3{grid-template-columns: 1fr 1fr 1fr}
+    .row label{color:var(--muted);font-size:14px}
+    .row input, .row select, .row textarea{
+      width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#100e0c;color:var(--ink);
+    }
+    textarea{min-height:220px}
+    .muted{color:var(--muted);font-size:13px}
+    .status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+    .ok{background:#4ade80}.no{background:#e06c75}
+    .preview{background:#0f0d0b;border:1px dashed var(--line);border-radius:12px;padding:12px;max-height:260px;overflow:auto}
+    .searchbar{display:flex;gap:8px;margin-bottom:8px}
+    .searchbar input, .searchbar select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#100e0c;color:var(--ink)}
+    .badge-id{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div data-include="../partials/header.html"></div>
+  <div class="container">
+    <aside class="sidebar" data-include="../partials/sidebar.html"></aside>
+
+    <main class="content">
+      <article class="card">
+        <h1 class="title">Quản lý bài viết</h1>
+        <p class="lead">Tạo/sửa/xoá bài viết. Dữ liệu lưu <strong>localStorage</strong> (offline). Có nút <em>Export JSON</em> để đem lên GitHub.</p>
+
+        <div class="admin-wrap">
+          <!-- LEFT: LIST -->
+          <section class="card">
+            <div class="toolbar">
+              <button id="btnNew" class="btn">+ Bài mới</button>
+              <button id="btnSave" class="btn">💾 Lưu</button>
+              <button id="btnDelete" class="btn" style="background:#e6b3b3;border-color:#a66">🗑️ Xoá</button>
+              <span class="muted" id="saveStatus"></span>
+            </div>
+
+            <div class="searchbar">
+              <input id="q" type="search" placeholder="Tìm theo tiêu đề/slug/tag...">
+              <select id="filterCat">
+                <option value="">— Tất cả danh mục —</option>
+                <option>news</option>
+                <option>locations</option>
+                <option>npcs</option>
+                <option>mobs</option>
+                <option>bosses</option>
+                <option>items</option>
+                <option>players</option>
+                <option>guides</option>
+              </select>
+              <select id="filterLang">
+                <option value="">— Ngôn ngữ —</option>
+                <option value="vi">vi</option>
+                <option value="en">en</option>
+              </select>
+              <select id="filterPub">
+                <option value="">— Trạng thái —</option>
+                <option value="1">Published</option>
+                <option value="0">Draft</option>
+              </select>
+              <button id="btnFilter" class="btn">Lọc</button>
+              <button id="btnClearFilter" class="btn ghost">Xoá lọc</button>
+            </div>
+
+            <div class="toolbar">
+              <button id="btnExport" class="btn">⬇️ Export JSON</button>
+              <label class="btn ghost" style="cursor:pointer">
+                ⬆️ Import JSON
+                <input id="fileImport" type="file" accept="application/json" style="display:none">
+              </label>
+              <button id="btnClearAll" class="btn ghost" title="Xoá tất cả bài trong localStorage">🧹 Clear All</button>
+            </div>
+
+            <div class="list">
+              <table class="table" id="tbl">
+                <thead>
+                  <tr>
+                    <th>Tiêu đề</th>
+                    <th>Slug</th>
+                    <th>Danh mục</th>
+                    <th>Ngôn ngữ</th>
+                    <th>Ngày</th>
+                    <th>Trạng thái</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- RIGHT: FORM -->
+          <section class="card">
+            <div class="row h2">
+              <div>
+                <label>Tiêu đề</label>
+                <input id="title" placeholder="Ví dụ: Hướng dẫn tân thủ">
+              </div>
+              <div>
+                <label>Slug</label>
+                <input id="slug" placeholder="huong-dan-tan-thu">
+              </div>
+            </div>
+
+            <div class="row h3">
+              <div>
+                <label>Danh mục</label>
+                <select id="category">
+                  <option>news</option>
+                  <option>locations</option>
+                  <option>npcs</option>
+                  <option>mobs</option>
+                  <option>bosses</option>
+                  <option>items</option>
+                  <option>players</option>
+                  <option>guides</option>
+                </select>
+              </div>
+              <div>
+                <label>Ngôn ngữ</label>
+                <select id="lang">
+                  <option value="vi">vi</option>
+                  <option value="en">en</option>
+                </select>
+              </div>
+              <div>
+                <label>Ngày</label>
+                <input id="date" type="date">
+              </div>
+            </div>
+
+            <div class="row">
+              <label>Tóm tắt</label>
+              <input id="summary" placeholder="2–3 câu mô tả ngắn…">
+            </div>
+
+            <div class="row">
+              <label>Tags (phân tách bởi dấu phẩy)</label>
+              <input id="tags" placeholder="starter, newbie, rule">
+            </div>
+
+            <div class="row">
+              <label>Nội dung (hỗ trợ **markdown** cơ bản: #, ##, **bold**, *italic*, `code`)</label>
+              <textarea id="content" placeholder="# Tiêu đề cấp 1&#10;Nội dung bài viết…"></textarea>
+              <div class="muted">ID: <span class="badge-id" id="idshow">—</span> ·
+                <label><input type="checkbox" id="published"> Published</label>
+              </div>
+            </div>
+
+            <div class="row">
+              <label>Xem nhanh</label>
+              <div class="preview" id="preview"></div>
+            </div>
+          </section>
+        </div>
+      </article>
+    </main>
+  </div>
+  <div data-include="../partials/footer.html"></div>
+
+  <script>
+    // ====== Simple Markdown to HTML (very small) ======
+    function md(s=''){
+      return s
+        .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+        .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+        .replace(/^# (.*$)/gim, '<h1>$1</h1>')
+        .replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/gim, '<em>$1</em>')
+        .replace(/`(.+?)`/gim, '<code>$1</code>')
+        .replace(/\n$/gim, '<br/>')
+    }
+
+    // ====== Store ======
+    const KEY = 'eld_posts_v1';
+    let posts = load();
+    let currentId = null;
+
+    function load(){
+      try{ return JSON.parse(localStorage.getItem(KEY)) || [] }catch{ return [] }
+    }
+    function save(){
+      localStorage.setItem(KEY, JSON.stringify(posts));
+      document.getElementById('saveStatus').textContent = 'Đã lưu ✔';
+      setTimeout(()=>document.getElementById('saveStatus').textContent='',1200);
+      render();
+    }
+
+    // ====== UI refs ======
+    const els = {
+      tbl: document.querySelector('#tbl tbody'),
+      title: document.getElementById('title'),
+      slug: document.getElementById('slug'),
+      category: document.getElementById('category'),
+      lang: document.getElementById('lang'),
+      date: document.getElementById('date'),
+      summary: document.getElementById('summary'),
+      tags: document.getElementById('tags'),
+      content: document.getElementById('content'),
+      published: document.getElementById('published'),
+      idshow: document.getElementById('idshow'),
+      preview: document.getElementById('preview'),
+      q: document.getElementById('q'),
+      fcat: document.getElementById('filterCat'),
+      flang: document.getElementById('filterLang'),
+      fpub: document.getElementById('filterPub'),
+    };
+
+    // autoslug
+    els.title.addEventListener('input', ()=>{
+      if(!els.slug.value){
+        els.slug.value = els.title.value
+          .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+          .replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');
+      }
+    });
+
+    // live preview
+    els.content.addEventListener('input', ()=> preview());
+    function preview(){ els.preview.innerHTML = md(els.content.value || ''); }
+
+    // CRUD
+    function blank(){
+      currentId = null;
+      els.idshow.textContent = '—';
+      els.title.value = ''; els.slug.value='';
+      els.category.value='guides'; els.lang.value='vi';
+      els.date.value = new Date().toISOString().slice(0,10);
+      els.summary.value=''; els.tags.value=''; els.content.value='';
+      els.published.checked = false;
+      preview();
+    }
+
+    function fill(p){
+      currentId = p.id;
+      els.idshow.textContent = p.id;
+      els.title.value = p.title || '';
+      els.slug.value = p.slug || '';
+      els.category.value = p.category || 'guides';
+      els.lang.value = p.lang || 'vi';
+      els.date.value = (p.date||'').slice(0,10);
+      els.summary.value = p.summary || '';
+      els.tags.value = (p.tags||[]).join(', ');
+      els.content.value = p.content || '';
+      els.published.checked = !!p.published;
+      preview();
+    }
+
+    function collect(){
+      return {
+        id: currentId || ('P'+Date.now()),
+        title: els.title.value.trim(),
+        slug: els.slug.value.trim(),
+        category: els.category.value,
+        lang: els.lang.value,
+        date: els.date.value || new Date().toISOString(),
+        summary: els.summary.value.trim(),
+        tags: els.tags.value.split(',').map(s=>s.trim()).filter(Boolean),
+        content: els.content.value,
+        published: els.published.checked
+      };
+    }
+
+    function render(){
+      // filters
+      const q = (els.q.value||'').toLowerCase();
+      const fc = els.fcat.value;
+      const fl = els.flang.value;
+      const fp = els.fpub.value;
+
+      const rows = posts.filter(p=>{
+        if(q && !(p.title||'').toLowerCase().includes(q) && !(p.slug||'').toLowerCase().includes(q) && !(p.tags||[]).join(',').toLowerCase().includes(q)) return false;
+        if(fc && p.category!==fc) return false;
+        if(fl && p.lang!==fl) return false;
+        if(fp!=='' && Number(p.published)!==Number(fp)) return false;
+        return true;
+      }).sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+
+      els.tbl.innerHTML = rows.map(p=>`
+        <tr data-id="${p.id}">
+          <td><strong>${p.title||'(chưa có tiêu đề)'}</strong><div class="muted">${p.summary||''}</div></td>
+          <td class="badge-id">${p.slug||''}</td>
+          <td><span class="pill">${p.category||''}</span></td>
+          <td>${p.lang||''}</td>
+          <td>${(p.date||'').slice(0,10)}</td>
+          <td>${p.published?'<span class="status-dot ok"></span>Published':'<span class="status-dot no"></span>Draft'}</td>
+        </tr>
+      `).join('');
+
+      els.tbl.querySelectorAll('tr').forEach(tr=>{
+        tr.addEventListener('click', ()=>{
+          const id = tr.getAttribute('data-id');
+          const p = posts.find(x=>x.id===id);
+          if(p) fill(p);
+        })
+      });
+    }
+
+    // buttons
+    document.getElementById('btnNew').onclick = blank;
+    document.getElementById('btnSave').onclick = ()=>{
+      const p = collect();
+      if(!p.title || !p.slug){ alert('Cần Tiêu đề và Slug'); return }
+      const i = posts.findIndex(x=>x.id===p.id);
+      if(i>=0) posts[i]=p; else posts.push(p);
+      save();
+    };
+    document.getElementById('btnDelete').onclick = ()=>{
+      if(!currentId) return;
+      if(confirm('Xoá bài này?')){
+        posts = posts.filter(x=>x.id!==currentId);
+        blank(); save();
+      }
+    };
+    document.getElementById('btnFilter').onclick = render;
+    document.getElementById('btnClearFilter').onclick = ()=>{
+      els.q.value=''; els.fcat.value=''; els.flang.value=''; els.fpub.value=''; render();
+    };
+
+    // export / import
+    document.getElementById('btnExport').onclick = ()=>{
+      const blob = new Blob([JSON.stringify({posts}, null, 2)], {type:'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'eldenland_posts.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    };
+    document.getElementById('btnClearAll').onclick = ()=>{
+      if(confirm('Xoá tất cả bài trong localStorage?')){ posts=[]; save(); blank(); }
+    };
+    document.getElementById('fileImport').onchange = async (e)=>{
+      const file = e.target.files[0]; if(!file) return;
+      const txt = await file.text();
+      try{
+        const data = JSON.parse(txt);
+        if(Array.isArray(data)) posts = data;
+        else if(data && Array.isArray(data.posts)) posts = data.posts;
+        else throw new Error('Không đúng định dạng');
+        save(); alert('Import thành công!');
+      }catch(err){ alert('Lỗi import: '+err.message) }
+      e.target.value='';
+    };
+
+    // bootstrap
+    blank(); render();
+  </script>
+</body>
+</html>
